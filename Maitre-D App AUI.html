@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUI Neuro-Symbolic Maître D' (Live Demo)</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc;
+      --muted: #94a3b8; --green: #10b981; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
+    h1, h2, h3 { margin-top: 0; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+    .badge { background: #1d4ed8; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; vertical-align: middle; }
+    .grid-top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-bottom { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    @media (max-width: 1024px) {
+      .grid-top, .grid-bottom { grid-template-columns: 1fr; }
+      .sections-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .panel h2 { font-size: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .form-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; align-items: flex-end; }
+    label { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); gap: 4px; }
+    input, select, button, textarea { background: #0f172a; color: var(--text); border: 1px solid var(--border); padding: 7px 10px; border-radius: 6px; font-size: 13px; }
+    button { background: var(--blue); border: none; font-weight: 600; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #475569; }
+    button.warn { background: var(--amber); color: #000; }
+    button.success { background: var(--green); color: #000; }
+    button.danger { background: var(--red); color: #fff; }
+    .sections-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .section-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: bold; font-size: 14px; }
+    .guest-pill { background: #334155; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+    .table-card { border: 1px solid var(--border); border-radius: 7px; padding: 8px; margin-bottom: 7px; background: #0f172a; }
+    .table-card.AVAILABLE { border-left: 4px solid var(--green); }
+    .table-card.SEATED { border-left: 4px solid var(--red); }
+    .table-card.DIRTY { border-left: 4px solid var(--amber); }
+    .table-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+    .table-meta { font-size: 11px; color: var(--muted); margin: 3px 0 6px; }
+    .table-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .table-actions button { padding: 3px 7px; font-size: 11px; }
+    .trace-box { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; height: 310px; overflow-y: auto; }
+    .trace-line { margin-bottom: 5px; line-height: 1.4; }
+    .yaml-editor { width: 100%; height: 265px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.4; resize: vertical; background: #020617; color: #e2e8f0; }
+    .nl-bar { display: flex; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .nl-bar input { flex: 1; }
+    .demo-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .demo-pills button { font-size: 11px; padding: 5px 9px; background: #334155; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 style="margin-bottom:4px;font-size:20px;">Neuro-Symbolic Maître D' <span class="badge">AUI Apollo-1 Web Demo</span></h1>
+      <div style="font-size: 12px; color: var(--muted);" id="hoursBanner"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div id="statusBanner" style="font-size: 13px; font-weight: 600; color: var(--green);">System Ready</div>
+      <button class="danger" style="font-size:12px;padding:6px 10px;" onclick="resetDemo()">Reset Floor</button>
+    </div>
+  </div>
+
+  <!-- QUICK DEMO SCENARIOS FOR INTERVIEW -->
+  <div class="demo-pills">
+    <span style="font-size:12px;color:var(--muted);align-self:center;margin-right:4px;">Quick Demo Triggers:</span>
+    <button onclick="runPreset('SEAT_4')">1. Seat Party of 4 (Section Balance)</button>
+    <button onclick="runPreset('SEAT_8')">2. Seat Party of 8 (Combine 4-Tops)</button>
+    <button onclick="runPreset('RES_BLOCK')">3. Block Table 2 @ 19:30 &amp; Test 18:30</button>
+    <button onclick="runPreset('AFTER_HOURS')">4. Test Out-of-Hours (23:00)</button>
+  </div>
+
+  <!-- DUAL USER INPUTS -->
+  <div class="grid-top">
+    <!-- USER 1: CUSTOMER -->
+    <div class="panel">
+      <h2>User 1: Customer Seating Request <span style="color:var(--blue);font-size:11px;">Guest Portal</span></h2>
+      <div class="form-row">
+        <label>Party Size
+          <input type="number" id="custPartySize" value="2" min="1" max="24" onchange="togglePref()" style="width:80px;" />
+        </label>
+        <label>Seating Time
+          <input type="time" id="custTime" value="18:30" />
+        </label>
+        <label>Preference (&le; 4 guests)
+          <select id="custPref">
+            <option value="ANY">No Preference</option>
+            <option value="BOOTH">Booth</option>
+            <option value="TABLE">Table</option>
+          </select>
+        </label>
+        <button onclick="submitCustomerSeat()">Request Table</button>
+      </div>
+      <div class="nl-bar">
+        <input type="text" id="custNL" placeholder="Guest NL: e.g. 'Table for 8 at 7:00 pm' or 'Booth for 3 at 6:15'" onkeydown="if(event.key==='Enter') sendNL('CUSTOMER')" />
+        <button class="secondary" onclick="sendNL('CUSTOMER')">Parse &amp; Run</button>
+      </div>
+    </div>
+
+    <!-- USER 2: HOST ADMIN -->
+    <div class="panel">
+      <h2>User 2: Host Admin Console <span style="color:var(--amber);font-size:11px;">Floor Control</span></h2>
+      <div class="form-row">
+        <label>First Seating
+          <input type="time" id="hostFirstTime" value="17:00" />
+        </label>
+        <label>Last Seating
+          <input type="time" id="hostLastTime" value="22:00" />
+        </label>
+        <button class="secondary" onclick="updateHours()">Set Hours</button>
+        <label style="margin-left:8px;">Block Table #
+          <input type="number" id="resTableId" min="1" max="22" value="1" style="width:65px;" />
+        </label>
+        <label>Res Time
+          <input type="time" id="resTime" value="19:30" />
+        </label>
+        <button class="warn" onclick="addReservation()">Block Res</button>
+      </div>
+      <div class="nl-bar">
+        <input type="text" id="hostNL" placeholder="Host NL: e.g. 'Table 4 is cleared' or 'Reserve Table 18 for 8:00 pm'" onkeydown="if(event.key==='Enter') sendNL('HOST')" />
+        <button class="secondary" onclick="sendNL('HOST')">Parse &amp; Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 SECTIONS / 22 TABLES FLOOR MAP -->
+  <div class="sections-grid" id="floorGrid"></div>
+
+  <!-- BOTTOM: EXECUTION TRACE + LIVE EDITABLE AGENT POLICY SPEC -->
+  <div class="grid-bottom">
+    <div class="panel">
+      <h2>Deterministic Execution Trace <span style="color:var(--green);font-size:11px;">Symbolic Audit Log</span></h2>
+      <div class="trace-box" id="traceBox"></div>
+    </div>
+    <div class="panel">
+      <h2>Declarative Agent Policy (maitre_d.agent.yaml) <span style="color:var(--amber);font-size:11px;">Live Hot-Reloadable</span></h2>
+      <textarea id="yamlEditor" class="yaml-editor" spellcheck="false"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+        <span style="font-size:11px;color:var(--muted);">Edit parameters above (e.g., 90m buffer or &gt;6 threshold) — applies immediately on next request.</span>
+        <button class="secondary" style="font-size:11px;padding:5px 9px;" onclick="resetYaml()">Reset YAML</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_YAML = `agent:
+  name: neuro_symbolic_maitre_d
+  version: 2.0.0
+  description: Deterministic 22-table, 4-section restaurant floor balancing.
+
+parameters:
+  reservation_block_window_minutes: 90
+  large_party_threshold: 6
+
+policies:
+  - id: enforce_operating_hours
+    rule: "seating_time >= first_seating_time AND seating_time <= last_seating_time"
+    on_violation: reject_request
+  - id: strict_dirty_table_lockout
+    rule: "table.status == 'AVAILABLE'"
+    on_violation: filter_out
+  - id: reservation_90_min_buffer
+    rule: "table.reserved_at == null OR abs(minutes_until_reservation) >= reservation_block_window_minutes"
+    on_violation: filter_out
+  - id: preference_for_small_parties
+    when: "party_size <= 4 AND seating_preference != 'ANY'"
+    rule: "table.type == seating_preference"
+  - id: large_party_combined_tables_rule
+    when: "party_size > large_party_threshold"
+    rule: "table.capacity == 4 AND table.type == 'TABLE'"
+  - id: balance_section_headcount
+    objective: "minimize(section_guest_count)"`;
+
+    function initialTables() {
+      return [
+        // Section 1: 1 round 6-top, 2 4-top tables, 2 4-top booths
+        { id: 1, section: 1, capacity: 6, type: 'ROUND', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 2, section: 1, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 3, section: 1, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 4, section: 1, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 5, section: 1, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        // Section 2: 3 4-top tables, 3 4-top booths
+        { id: 6, section: 2, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 7, section: 2, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 8, section: 2, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 9, section: 2, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 10, section: 2, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 11, section: 2, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        // Section 3: 3 4-top tables, 3 4-top booths
+        { id: 12, section: 3, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 13, section: 3, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 14, section: 3, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 15, section: 3, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 16, section: 3, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 17, section: 3, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        // Section 4: 1 round 6-top, 2 4-top tables, 2 4-top booths
+        { id: 18, section: 4, capacity: 6, type: 'ROUND', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 19, section: 4, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 20, section: 4, capacity: 4, type: 'TABLE', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 21, section: 4, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null },
+        { id: 22, section: 4, capacity: 4, type: 'BOOTH', status: 'AVAILABLE', current_guests: 0, seated_at: null, reserved_at: null }
+      ];
+    }
+
+    let tables = initialTables();
+    let operatingHours = { first_seating_time: '17:00', last_seating_time: '22:00' };
+    let currentTrace = ['[SYSTEM READY] 22 tables initialized across 4 sections. Neuro-symbolic seam active.'];
+
+    function readLiveYamlParams() {
+      const text = document.getElementById('yamlEditor').value;
+      const blockMatch = text.match(/reservation_block_window_minutes:\s*(\d+)/);
+      const largeMatch = text.match(/large_party_threshold:\s*(\d+)/);
+      const verMatch = text.match(/version:\s*([^\s]+)/);
+      return {
+        version: verMatch ? verMatch[1] : '2.0.0',
+        reservation_block_window_minutes: blockMatch ? parseInt(blockMatch[1], 10) : 90,
+        large_party_threshold: largeMatch ? parseInt(largeMatch[1], 10) : 6
+      };
+    }
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function getSectionCounts() {
+      const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      for (const t of tables) {
+        if (t.status === 'SEATED') counts[t.section] += t.current_guests;
+      }
+      return counts;
+    }
+
+    // --- NEURAL SEAM (NL -> TYPED JSON FACTS) ---
+    function normalizeTime(raw) {
+      const match = raw.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+      if (!match) return '18:30';
+      let hours = parseInt(match[1], 10);
+      const mins = match[2] ? parseInt(match[2], 10) : 0;
+      const meridiem = match[3] ? match[3].toLowerCase() : null;
+      if (meridiem === 'pm' && hours < 12) hours += 12;
+      if (meridiem === 'am' && hours === 12) hours = 0;
+      if (!meridiem && hours >= 1 && hours <= 10) hours += 12;
+      return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+    }
+
+    function parseNaturalLanguage(text, role) {
+      const lower = text.toLowerCase();
+      const tableMatches = [...lower.matchAll(/table\s*#?(\d+)/g)].map(m => parseInt(m[1], 10));
+      const timeMatches = [...lower.matchAll(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/gi)].map(m => normalizeTime(m[1]));
+
+      if (lower.includes('clear') || lower.includes('clean') || lower.includes('bussed') || lower.includes('ready')) {
+        return { intent: 'TABLE_CLEARED', table_ids: tableMatches };
+      }
+      if (lower.includes('reserv') || lower.includes('block')) {
+        return { intent: 'ADD_RESERVATION', table_ids: tableMatches, reservation_time: timeMatches[0] || '19:30' };
+      }
+      if (lower.includes('hour') || lower.includes('open') || lower.includes('close') || lower.includes('first') || lower.includes('last')) {
+        return { intent: 'SET_OPERATING_HOURS', first_seating_time: timeMatches[0] || '17:00', last_seating_time: timeMatches[1] || '22:00' };
+      }
+      const partyMatch = lower.match(/(?:party of|for|table for|guests:?)\s*(\d+)/) || lower.match(/(\d+)\s*(?:people|guests|person)/);
+      const party_size = partyMatch ? parseInt(partyMatch[1], 10) : 2;
+      const seating_preference = lower.includes('booth') ? 'BOOTH' : lower.includes('table') ? 'TABLE' : 'ANY';
+      return { intent: 'SEAT_PARTY', party_size, seating_time: timeMatches[0] || '18:30', seating_preference };
+    }
+
+    // --- SYMBOLIC POLICY ENGINE ---
+    function evaluateSeating(partySize, seatingTime, preference, prefixTrace = []) {
+      const params = readLiveYamlParams();
+      const trace = [...prefixTrace];
+      const blockWindow = params.reservation_block_window_minutes;
+      const largeThreshold = params.large_party_threshold;
+
+      trace.push(`[YAML SPEC LOADED] v${params.version} | Reservation Block: ${blockWindow}m | Large Party Threshold: >${largeThreshold}`);
+      trace.push(`[FACTS] Party Size: ${partySize}, Seating Time: ${seatingTime}, Preference: ${preference}`);
+
+      const reqMins = timeToMinutes(seatingTime);
+      const firstMins = timeToMinutes(operatingHours.first_seating_time);
+      const lastMins = timeToMinutes(operatingHours.last_seating_time);
+
+      if (reqMins < firstMins || reqMins > lastMins) {
+        trace.push(`[POLICY VIOLATION: enforce_operating_hours] ${seatingTime} is outside ${operatingHours.first_seating_time}–${operatingHours.last_seating_time}. Request REJECTED.`);
+        return { success: false, message: `Seating closed at ${seatingTime}. Hours: ${operatingHours.first_seating_time}–${operatingHours.last_seating_time}.`, trace };
+      }
+      trace.push(`[POLICY PASS: enforce_operating_hours] ${seatingTime} is within operating window (${operatingHours.first_seating_time}–${operatingHours.last_seating_time}).`);
+
+      const sectionCounts = getSectionCounts();
+      trace.push(`[SECTION COUNTS] S1: ${sectionCounts[1]}, S2: ${sectionCounts[2]}, S3: ${sectionCounts[3]}, S4: ${sectionCounts[4]}`);
+
+      const availableTables = tables.filter(t => {
+        if (t.status !== 'AVAILABLE') {
+          trace.push(`  - Skip Table ${t.id} (Sec ${t.section}): Status is ${t.status} [strict_dirty_table_lockout].`);
+          return false;
+        }
+        if (t.reserved_at) {
+          const resMins = timeToMinutes(t.reserved_at);
+          const diff = resMins - reqMins;
+          if (diff >= 0 && diff < blockWindow) {
+            trace.push(`  - Skip Table ${t.id} (Sec ${t.section}): Reserved at ${t.reserved_at} (${diff}m away < ${blockWindow}m window) [reservation_90_min_buffer].`);
+            return false;
+          }
+          if (diff < 0 && Math.abs(diff) < blockWindow) {
+            trace.push(`  - Skip Table ${t.id} (Sec ${t.section}): Blocked by ${t.reserved_at} reservation [reservation_90_min_buffer].`);
+            return false;
+          }
+        }
+        return true;
+      });
+
+      // Large Party (>6): Combine non-booth 4-tops
+      if (partySize > largeThreshold) {
+        const neededTables = Math.ceil(partySize / 4);
+        trace.push(`[LARGE PARTY MODE] Party of ${partySize} (> ${largeThreshold}) requires ${neededTables} combined non-booth 4-top tables.`);
+
+        const fourTopTables = availableTables.filter(t => t.capacity === 4 && t.type === 'TABLE');
+        if (fourTopTables.length < neededTables) {
+          trace.push(`[ESCALATE] Only ${fourTopTables.length} non-booth 4-tops available (need ${neededTables}).`);
+          return { success: false, message: `Not enough non-booth 4-tops available to combine for a party of ${partySize}.`, trace };
+        }
+
+        const sectionsOrder = [1, 2, 3, 4].sort((a, b) => sectionCounts[a] - sectionCounts[b]);
+        let chosenCombo = [];
+
+        for (const sec of sectionsOrder) {
+          const secCandidates = fourTopTables.filter(t => t.section === sec);
+          if (secCandidates.length >= neededTables) {
+            chosenCombo = secCandidates.slice(0, neededTables);
+            trace.push(`[SECTION BALANCE] Section ${sec} (lowest active count: ${sectionCounts[sec]}) can accommodate all ${neededTables} tables: [${chosenCombo.map(t => 'T' + t.id).join(', ')}].`);
+            break;
+          }
+        }
+
+        if (chosenCombo.length === 0) {
+          const sortedAcross = [...fourTopTables].sort((a, b) => sectionCounts[a.section] - sectionCounts[b.section] || a.id - b.id);
+          chosenCombo = sortedAcross.slice(0, neededTables);
+          trace.push(`[CROSS-SECTION COMBINE] Combined lowest-count section 4-tops: [${chosenCombo.map(t => `T${t.id}(S${t.section})`).join(', ')}].`);
+        }
+
+        let remainingGuests = partySize;
+        for (const t of chosenCombo) {
+          const assigned = Math.min(4, remainingGuests);
+          remainingGuests -= assigned;
+          t.status = 'SEATED';
+          t.current_guests = assigned;
+          t.seated_at = seatingTime;
+        }
+
+        const tableLabels = chosenCombo.map(t => `Table ${t.id} (Sec ${t.section})`).join(' + ');
+        trace.push(`[COMMITTED] Seated party of ${partySize} at ${tableLabels}.`);
+        return { success: true, message: `Seated party of ${partySize} at combined tables: ${tableLabels}.`, trace };
+      }
+
+      // Standard Party (<=6)
+      let candidates = availableTables.filter(t => {
+        if (t.capacity < partySize) {
+          trace.push(`  - Skip Table ${t.id}: Capacity ${t.capacity} < ${partySize} [single_table_capacity_rule].`);
+          return false;
+        }
+        if (partySize <= 4 && preference !== 'ANY' && t.type !== preference) {
+          trace.push(`  - Skip Table ${t.id}: Type ${t.type} != requested ${preference} [preference_for_small_parties].`);
+          return false;
+        }
+        return true;
+      });
+
+      if (candidates.length === 0) {
+        trace.push(`[ESCALATE] Zero eligible tables match capacity, preference, and availability rules.`);
+        return { success: false, message: `No tables available matching party size ${partySize} and preference (${preference}).`, trace };
+      }
+
+      candidates.sort((a, b) => {
+        const secDiff = sectionCounts[a.section] - sectionCounts[b.section];
+        if (secDiff !== 0) return secDiff;
+        return a.capacity - b.capacity;
+      });
+
+      const chosen = candidates[0];
+      chosen.status = 'SEATED';
+      chosen.current_guests = partySize;
+      chosen.seated_at = seatingTime;
+
+      trace.push(`[SECTION BALANCE WINNER] Selected Table ${chosen.id} in Section ${chosen.section} (${chosen.type}, ${chosen.capacity}-top) — Section ${chosen.section} had ${sectionCounts[chosen.section]} active guests.`);
+      return {
+        success: true,
+        message: `Seated party of ${partySize} at Table ${chosen.id} (Section ${chosen.section} • ${chosen.type}).`,
+        trace
+      };
+    }
+
+    // --- UI CONTROLLERS ---
+    function togglePref() {
+      const size = parseInt(document.getElementById('custPartySize').value, 10);
+      const prefSelect = document.getElementById('custPref');
+      prefSelect.disabled = size > 4;
+      if (size > 4) prefSelect.value = 'ANY';
+    }
+
+    function renderAll(message = null, success = true) {
+      const params = readLiveYamlParams();
+      document.getElementById('hoursBanner').textContent =
+        `Host Seating Window: ${operatingHours.first_seating_time} – ${operatingHours.last_seating_time} | Reservation Buffer: ${params.reservation_block_window_minutes} mins | 22 Tables / 4 Sections`;
+      document.getElementById('hostFirstTime').value = operatingHours.first_seating_time;
+      document.getElementById('hostLastTime').value = operatingHours.last_seating_time;
+
+      if (message) {
+        const banner = document.getElementById('statusBanner');
+        banner.textContent = message;
+        banner.style.color = success ? 'var(--green)' : 'var(--red)';
+      }
+
+      const traceBox = document.getElementById('traceBox');
+      traceBox.innerHTML = currentTrace.map(line => {
+        let color = '#e2e8f0';
+        if (line.includes('VIOLATION') || line.includes('ESCALATE')) color = '#f87171';
+        else if (line.includes('WINNER') || line.includes('COMMITTED') || line.includes('PASS')) color = '#34d399';
+        else if (line.includes('NEURAL') || line.includes('YAML')) color = '#60a5fa';
+        else if (line.startsWith('  - Skip')) color = '#94a3b8';
+        return `<div class="trace-line" style="color:${color}">${line}</div>`;
+      }).join('');
+      traceBox.scrollTop = traceBox.scrollHeight;
+
+      const sectionCounts = getSectionCounts();
+      const grid = document.getElementById('floorGrid');
+      grid.innerHTML = '';
+
+      for (let sec = 1; sec <= 4; sec++) {
+        const secTables = tables.filter(t => t.section === sec);
+        const guestCount = sectionCounts[sec] || 0;
+
+        const secDiv = document.createElement('div');
+        secDiv.className = 'section-box';
+        secDiv.innerHTML = `
+          <div class="section-header">
+            <span>Section ${sec}</span>
+            <span class="guest-pill">${guestCount} Active Guests</span>
+          </div>
+        `;
+
+        secTables.forEach(t => {
+          const card = document.createElement('div');
+          card.className = `table-card ${t.status}`;
+          card.innerHTML = `
+            <div class="table-top">
+              <span>Table ${t.id} (${t.capacity}-top ${t.type})</span>
+              <span>${t.status}</span>
+            </div>
+            <div class="table-meta">
+              ${t.status === 'SEATED' ? `Seated: ${t.current_guests} guests @ ${t.seated_at}` : ''}
+              ${t.status === 'DIRTY' ? `Awaiting Host clearance before reseating` : ''}
+              ${t.status === 'AVAILABLE' ? `Ready for seating` : ''}
+              ${t.reserved_at ? `<br><strong style="color:var(--amber)">Reserved @ ${t.reserved_at} (${params.reservation_block_window_minutes}m block)</strong>` : ''}
+            </div>
+            <div class="table-actions">
+              ${t.status === 'SEATED' ? `<button class="warn" onclick="tableAction(${t.id}, 'MARK_DIRTY')">Guests Left (Dirty)</button>` : ''}
+              ${t.status === 'DIRTY' ? `<button class="success" onclick="tableAction(${t.id}, 'CLEAR')">Host: Clear Table</button>` : ''}
+              ${t.reserved_at ? `<button class="secondary" onclick="tableAction(${t.id}, 'CANCEL_RESERVATION')">Drop Res</button>` : ''}
+            </div>
+          `;
+          secDiv.appendChild(card);
+        });
+        grid.appendChild(secDiv);
+      }
+    }
+
+    function submitCustomerSeat() {
+      const partySize = parseInt(document.getElementById('custPartySize').value, 10);
+      const seatingTime = document.getElementById('custTime').value;
+      const pref = partySize <= 4 ? document.getElementById('custPref').value : 'ANY';
+      const res = evaluateSeating(partySize, seatingTime, pref);
+      currentTrace = res.trace;
+      renderAll(res.message, res.success);
+    }
+
+    function updateHours() {
+      const first = document.getElementById('hostFirstTime').value;
+      const last = document.getElementById('hostLastTime').value;
+      operatingHours = { first_seating_time: first, last_seating_time: last };
+      currentTrace = [`[HOST ACTION: SET_OPERATING_HOURS] Updated seating window to ${first} – ${last}.`];
+      renderAll(`Operating hours set: ${first} to ${last}.`, true);
+    }
+
+    function addReservation() {
+      const id = parseInt(document.getElementById('resTableId').value, 10);
+      const resTime = document.getElementById('resTime').value;
+      const t = tables.find(tbl => tbl.id === id);
+      if (!t) return;
+      t.reserved_at = resTime;
+      const params = readLiveYamlParams();
+      currentTrace = [`[HOST ACTION: ADD_RESERVATION] Table ${t.id} (Sec ${t.section}) blocked for ${resTime} reservation (${params.reservation_block_window_minutes}-min prior lockout active).`];
+      renderAll(`Blocked Table ${t.id} for ${resTime}.`, true);
+    }
+
+    function tableAction(tableId, action) {
+      const t = tables.find(tbl => tbl.id === tableId);
+      if (!t) return;
+      if (action === 'MARK_DIRTY') {
+        t.status = 'DIRTY';
+        t.current_guests = 0;
+        t.seated_at = null;
+        currentTrace = [`[FLOOR EVENT] Guests departed Table ${t.id}. Status set to DIRTY. Locked from reseating until Host clearance.`];
+        renderAll(`Table ${t.id} marked DIRTY (locked).`, true);
+      } else if (action === 'CLEAR') {
+        t.status = 'AVAILABLE';
+        t.current_guests = 0;
+        t.seated_at = null;
+        currentTrace = [`[HOST ACTION: TABLE_CLEARED] Host confirmed Table ${t.id} (Sec ${t.section}) is bussed and AVAILABLE for reseating.`];
+        renderAll(`Table ${t.id} cleared and ready.`, true);
+      } else if (action === 'CANCEL_RESERVATION') {
+        t.reserved_at = null;
+        currentTrace = [`[HOST ACTION: CLEAR_RESERVATION] Removed reservation hold on Table ${t.id}.`];
+        renderAll(`Dropped reservation on Table ${t.id}.`, true);
+      }
+    }
+
+    function sendNL(role) {
+      const inputId = role === 'CUSTOMER' ? 'custNL' : 'hostNL';
+      const text = document.getElementById(inputId).value.trim();
+      if (!text) return;
+      document.getElementById(inputId).value = '';
+
+      const facts = parseNaturalLanguage(text, role);
+      const prefix = [`[NEURAL SEAM: TYPED JSON EXTRACTION] Input: "${text}" -> ${JSON.stringify(facts)}`];
+
+      if (facts.intent === 'SEAT_PARTY') {
+        const res = evaluateSeating(facts.party_size, facts.seating_time, facts.seating_preference || 'ANY', prefix);
+        currentTrace = res.trace;
+        renderAll(res.message, res.success);
+      } else if (facts.intent === 'TABLE_CLEARED' && facts.table_ids?.length) {
+        facts.table_ids.forEach(id => {
+          const t = tables.find(tbl => tbl.id === id);
+          if (t) { t.status = 'AVAILABLE'; t.current_guests = 0; t.seated_at = null; prefix.push(`[HOST ACTION: TABLE_CLEARED] Table ${t.id} marked AVAILABLE.`); }
+        });
+        currentTrace = prefix;
+        renderAll(`Cleared Table(s) ${facts.table_ids.join(', ')}.`, true);
+      } else if (facts.intent === 'ADD_RESERVATION' && facts.table_ids?.length) {
+        facts.table_ids.forEach(id => {
+          const t = tables.find(tbl => tbl.id === id);
+          if (t) { t.reserved_at = facts.reservation_time; prefix.push(`[HOST ACTION: ADD_RESERVATION] Table ${t.id} blocked for ${facts.reservation_time}.`); }
+        });
+        currentTrace = prefix;
+        renderAll(`Reserved Table(s) ${facts.table_ids.join(', ')} at ${facts.reservation_time}.`, true);
+      } else if (facts.intent === 'SET_OPERATING_HOURS') {
+        operatingHours = { first_seating_time: facts.first_seating_time, last_seating_time: facts.last_seating_time };
+        prefix.push(`[HOST ACTION: SET_OPERATING_HOURS] Window set to ${facts.first_seating_time} – ${facts.last_seating_time}.`);
+        currentTrace = prefix;
+        renderAll(`Hours updated to ${facts.first_seating_time} – ${facts.last_seating_time}.`, true);
+      }
+    }
+
+    function runPreset(type) {
+      if (type === 'SEAT_4') {
+        document.getElementById('custPartySize').value = 4;
+        document.getElementById('custTime').value = '18:30';
+        document.getElementById('custPref').value = 'ANY';
+        togglePref();
+        submitCustomerSeat();
+      } else if (type === 'SEAT_8') {
+        document.getElementById('custPartySize').value = 8;
+        document.getElementById('custTime').value = '19:00';
+        togglePref();
+        submitCustomerSeat();
+      } else if (type === 'RES_BLOCK') {
+        const t2 = tables.find(t => t.id === 2);
+        if (t2) t2.reserved_at = '19:30';
+        const res = evaluateSeating(4, '18:30', 'TABLE', ['[DEMO SCENARIO] Blocked Table 2 for 19:30 reservation, now testing 18:30 walk-in...']);
+        currentTrace = res.trace;
+        renderAll(res.message, res.success);
+      } else if (type === 'AFTER_HOURS') {
+        const res = evaluateSeating(2, '23:00', 'ANY', ['[DEMO SCENARIO] Testing walk-in request at 23:00 (after 22:00 last seating)...']);
+        currentTrace = res.trace;
+        renderAll(res.message, res.success);
+      }
+    }
+
+    function resetYaml() {
+      document.getElementById('yamlEditor').value = DEFAULT_YAML;
+      renderAll('Agent YAML spec reset to defaults.', true);
+    }
+
+    function resetDemo() {
+      tables = initialTables();
+      operatingHours = { first_seating_time: '17:00', last_seating_time: '22:00' };
+      currentTrace = ['[SYSTEM RESET] All 22 tables cleared and reset to AVAILABLE.'];
+      renderAll('Floor reset to initial state.', true);
+    }
+
+    document.getElementById('yamlEditor').value = DEFAULT_YAML;
+    renderAll();
+  </script>
+</body>
+</html>
