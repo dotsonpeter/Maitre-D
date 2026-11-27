@@ -1,0 +1,129 @@
+agent:
+  name: neuro_symbolic_maitre_d
+  version: 2.0.0
+  description: Deterministic 22-table, 4-section restaurant floor balancing with host operating controls.
+
+# 1. TYPED FACTS & PROVENANCE (The Seam)
+facts:
+  # User 1 (Customer) & User 2 (Host) Intents
+  - name: intent
+    type: enum [SEAT_PARTY, ADD_RESERVATION, TABLE_CLEARED, SET_OPERATING_HOURS, STATUS_QUERY]
+    source: user
+
+  # User 1 Inputs
+  - name: party_size
+    type: integer
+    source: user_1
+    required_when: "intent == 'SEAT_PARTY'"
+  - name: seating_time
+    type: string # HH:MM (24-hour format)
+    source: user_1
+    required_when: "intent == 'SEAT_PARTY'"
+  - name: seating_preference
+    type: enum [BOOTH, TABLE, ANY]
+    source: user_1
+    optional: true
+
+  # User 2 Inputs
+  - name: table_ids
+    type: list<integer>
+    source: user_2
+    required_when: "intent IN ['ADD_RESERVATION', 'TABLE_CLEARED']"
+  - name: reservation_time
+    type: string # HH:MM
+    source: user_2
+    required_when: "intent == 'ADD_RESERVATION'"
+  - name: first_seating_time
+    type: string # HH:MM
+    source: user_2
+    required_when: "intent == 'SET_OPERATING_HOURS'"
+  - name: last_seating_time
+    type: string # HH:MM
+    source: user_2
+    required_when: "intent == 'SET_OPERATING_HOURS'"
+
+  # System State
+  - name: tables
+    type: list<Table>
+    source: capability.fetch_floor_state
+  - name: operating_hours
+    type: OperatingHours
+    source: capability.fetch_floor_state
+
+# 2. DETERMINISTIC PARAMETERS & CALCULATIONS
+parameters:
+  reservation_block_window_minutes: 90
+  large_party_threshold: 6
+  default_turn_minutes: 75
+
+calculations:
+  - name: section_guest_count
+    inputs: [section_id, tables]
+    formula: "sum(table.current_guests for table in tables if table.section == section_id)"
+  - name: minutes_until_reservation
+    inputs: [seating_time, table.reserved_at]
+    formula: "diff_minutes(table.reserved_at, seating_time)"
+  - name: required_four_tops
+    inputs: [party_size]
+    formula: "ceil(party_size / 4)"
+
+# 3. HARD POLICIES & GUARDRAILS
+policies:
+  - id: enforce_operating_hours
+    when: "intent == 'SEAT_PARTY'"
+    rule: "seating_time >= operating_hours.first_seating_time AND seating_time <= operating_hours.last_seating_time"
+    on_violation: reject_request
+    trace_reason: "Requested seating time is outside host-configured operating hours."
+
+  - id: strict_dirty_table_lockout
+    when: "intent == 'SEAT_PARTY'"
+    rule: "table.status == 'AVAILABLE'"
+    on_violation: filter_out
+    trace_reason: "Table is either occupied (SEATED) or awaiting User 2 clearance (DIRTY)."
+
+  - id: reservation_90_min_buffer
+    when: "intent == 'SEAT_PARTY'"
+    rule: "table.reserved_at == null OR abs(minutes_until_reservation) >= 90"
+    on_violation: filter_out
+    trace_reason: "Table is blocked within 90 minutes of an upcoming reservation."
+
+  - id: preference_for_small_parties
+    when: "intent == 'SEAT_PARTY' AND party_size <= 4 AND seating_preference != 'ANY'"
+    rule: "table.type == seating_preference"
+    on_violation: filter_out
+    trace_reason: "Does not match customer seating preference (BOOTH vs TABLE)."
+
+  - id: single_table_capacity_rule
+    when: "intent == 'SEAT_PARTY' AND party_size <= 6"
+    rule: "table.capacity >= party_size"
+    on_violation: filter_out
+    trace_reason: "Single table capacity insufficient for party size."
+
+  - id: large_party_combined_tables_rule
+    when: "intent == 'SEAT_PARTY' AND party_size > 6"
+    rule: "table.capacity == 4 AND table.type == 'TABLE'"
+    on_violation: filter_out
+    trace_reason: "Parties > 6 must use combined non-booth 4-tops."
+
+  - id: balance_section_headcount
+    when: "intent == 'SEAT_PARTY'"
+    objective: "minimize(section_guest_count)"
+    trace_reason: "Prioritizing section with the lowest active guest count to keep sections equal."
+
+# 4. PERMITTED CAPABILITIES
+capabilities:
+  - name: fetch_floor_state
+    type: read
+    endpoint: "GET /api/floor"
+  - name: commit_seating
+    type: write
+    endpoint: "POST /api/customer/seat"
+  - name: block_reservation
+    type: write
+    endpoint: "POST /api/host/reserve"
+  - name: clear_tables
+    type: write
+    endpoint: "POST /api/host/clear"
+  - name: update_hours
+    type: write
+    endpoint: "POST /api/host/hours"
